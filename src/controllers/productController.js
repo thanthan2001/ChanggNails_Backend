@@ -1,5 +1,6 @@
 const productService = require("../services/productService");
-
+const { uploadToCloudinary } = require("../services/cloudinaryService");
+const Products = require("../models/Product");
 /**
  * Product Controller
  * Handles HTTP requests and responses for product operations
@@ -11,33 +12,15 @@ const productService = require("../services/productService");
 // @access  Private/Admin
 const createProduct = async (req, res, next) => {
   try {
-    const { name, price, type, imgUrlList } = req.body;
-
-    // Use productService to create product
-    const product = await productService.createProduct({
-      name,
-      price,
-      type,
-      imgUrlList,
-    });
+    const product = await productService.createProduct(req.body, req.files);
 
     res.status(201).json({
-      statusCode: 201,
       success: true,
       message: "Product created successfully",
-      data: {
-        product,
-      },
+      data: product,
+      statusCode: 201,
     });
   } catch (error) {
-    // Handle specific business logic errors
-    if (error.message === "A product with this name already exists") {
-      return res.status(400).json({
-        statusCode: 400,
-        success: false,
-        message: error.message,
-      });
-    }
     next(error);
   }
 };

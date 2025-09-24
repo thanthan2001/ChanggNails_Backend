@@ -3,27 +3,29 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 require("dotenv").config();
-
 const connectDB = require("./config/db");
 const userRoutes = require("./routes/userRoutes");
 const routes = require("./routes/index");
 const errorHandler = require("./middleware/errorHandler");
-
-// Connect to database
-connectDB();
+const qs = require("qs");
 
 const app = express();
+app.use(cors());
+// Middleware để parse form-data dạng type[]=value
+app.use(
+  express.urlencoded({
+    extended: true,
+    parameterLimit: 10000,
+    parseArrays: true,
+  })
+);
+// Connect to database
+connectDB();
 
 // Security middleware
 app.use(helmet());
 
 // CORS middleware
-app.use(
-  cors({
-    origin: process.env.BASE_URL || "http://localhost:3000",
-    credentials: true,
-  })
-);
 
 // Body parser middleware
 app.use(express.json({ limit: "10mb" }));

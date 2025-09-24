@@ -1,5 +1,5 @@
 const Product = require("../models/Product");
-
+const { uploadToCloudinary } = require("../services/cloudinaryService");
 /**
  * Product Service Layer
  * Contains business logic for product operations
@@ -20,33 +20,46 @@ class ProductService {
    * @param {Array} productData.imgUrlList - Array of image URLs
    * @returns {Object} Created product data
    */
-  async createProduct(productData) {
-    try {
-      const { name, price, type, imgUrlList } = productData;
+  async createProduct(data, files) {
+    const { name, price, type } = data;
 
-      // Check if product with same name already exists
-      const existingProduct = await this.findProductByName(name);
-      if (existingProduct) {
-        throw new Error("A product with this name already exists");
-      }
-
-      // Create new product
-      const product = new Product({
-        name: name.trim(),
-        price,
-        type: type || ["Nails Art"],
-        imgUrlList: imgUrlList || [
-          "https://d2opxh93rbxzdn.cloudfront.net/original/2X/4/40cfa8ca1f24ac29cfebcb1460b5cafb213b6105.png",
-        ],
-      });
-
-      const savedProduct = await product.save();
-      return this.formatProductResponse(savedProduct);
-    } catch (error) {
-      throw error;
+    if (!name || !price) {
+      throw new Error("Name and Price are required");
     }
-  }
 
+    const existingProduct = await Product.findOne({ name: name.trim() });
+    if (existingProduct) {
+      throw new Error("A product with this name already exists");
+    }
+
+    // Default image
+    let imgUrlList = [
+      "https://d2opxh93rbxzdn.cloudfront.net/original/2X/4/40cfa8ca1f24ac29cfebcb1460b5cafb213b6105.png",
+    ];
+    let cloudinaryIds = [null];
+
+    // Nếu có files -> upload lần lượt
+    if (files && files.length > 0) {
+      const uploadResults = await Promise.all(
+        files.map((file) =>
+          uploadToCloudinary(file.path, { folder: "products" })
+        )
+      );
+
+      imgUrlList = uploadResults.map((r) => r.secure_url);
+      cloudinaryIds = uploadResults.map((r) => r.public_id);
+    }
+
+    const product = new Product({
+      name: name.trim(),
+      price,
+      type: type || ["Nails Art"],
+      imgUrlList,
+      cloudinaryIds,
+    });
+
+    return await product.save();
+  }
   /**
    * Find product by ID
    * @param {string} productId - Product ID
@@ -127,19 +140,28 @@ class ProductService {
         }
       }
 
-      // Get products with pagination
+      // Get products with pagination and populate type field
       const products = await Product.find(query)
         .sort(sortBy)
         .skip(skip)
-        .limit(parseInt(limit));
+        .limit(parseInt(limit))
+        .populate({
+          path: "type",
+          select: "name",
+        });
 
       // Get total count for pagination
       const total = await Product.countDocuments(query);
 
       return {
-        products: products.map((product) =>
-          this.formatProductResponse(product)
-        ),
+        products: products.map((product) => {
+          // Format type as array of names
+          const formatted = this.formatProductResponse(product);
+          formatted.type = Array.isArray(product.type)
+            ? product.type.map((t) => t.name)
+            : [];
+          return formatted;
+        }),
         pagination: {
           currentPage: parseInt(page),
           totalPages: Math.ceil(total / limit),

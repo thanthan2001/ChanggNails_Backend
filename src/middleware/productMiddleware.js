@@ -33,37 +33,6 @@ const validateProductCreation = [
     .withMessage("Price must be a number between 0 and 1,000,000")
     .toFloat(),
 
-  body("type")
-    .optional()
-    .isArray()
-    .withMessage("Type must be an array")
-    .custom((types) => {
-      const validTypes = [
-        "Nails Box",
-        "Nails Gel",
-        "Nails Polish",
-        "Nails Tools",
-        "Nails Care",
-        "Nails Accessories",
-        "Nails Art",
-      ];
-
-      if (!Array.isArray(types)) {
-        throw new Error("Type must be an array");
-      }
-
-      const invalidTypes = types.filter((type) => !validTypes.includes(type));
-      if (invalidTypes.length > 0) {
-        throw new Error(
-          `Invalid product types: ${invalidTypes.join(
-            ", "
-          )}. Valid types are: ${validTypes.join(", ")}`
-        );
-      }
-
-      return true;
-    }),
-
   body("imgUrlList")
     .optional()
     .isArray()

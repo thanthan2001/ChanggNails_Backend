@@ -15,18 +15,15 @@ const productSchema = new mongoose.Schema({
     max: [1000000, "Price seems too high"],
     default: 200000,
   },
-  type: {
-    type: [String],
-    enum: [
-      "Nails Box",
-      "Nails Gel",
-      "Nails Polish",
-      "Nails Tools",
-      "Nails Care",
-      "Nails Accessories",
-      "Nails Art",
-    ],
-    default: ["Nails Art"],
+  type: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ProductType",
+    },
+  ],
+  isActive: {
+    type: Boolean,
+    default: true,
   },
   imgUrlList: {
     type: [String],
@@ -48,4 +45,4 @@ productSchema.methods.toJSON = function () {
   return userObject;
 };
 
-module.exports = mongoose.model("products", productSchema);
+module.exports = mongoose.model("Products", productSchema);
